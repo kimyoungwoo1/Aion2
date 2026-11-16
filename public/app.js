@@ -1260,6 +1260,22 @@ async function loadHomework() {
   homeworkData.characters = orderHomeworkCharacters(result.characters || [], result.order || []);
   renderHomework();
 }
+async function saveHomeworkRowColor(character, color, row, picker) {
+  const old = character.rowColor || '';
+  character.rowColor = color;
+  row.style.setProperty('--hw-row-color',color || 'transparent');
+  row.classList.toggle('hw-colored-row',!!color);
+  try {
+    await api('/api/homework/row-color','POST',{characterId:Number(character.id),color});
+    $('hwMessage').textContent = `${character.name} 행 색상을 저장했습니다.`;
+  } catch(error) {
+    character.rowColor = old;
+    row.style.setProperty('--hw-row-color',old || 'transparent');
+    row.classList.toggle('hw-colored-row',!!old);
+    picker.value = old || '#263752';
+    $('hwMessage').textContent = `색상 저장 실패: ${error.message}`;
+  }
+}
 function renderHomework() {
   const taskColumns = homeworkData ? orderedHomeworkTasks(homeworkData) : [];
   if (homeworkData) renderHomeworkTaskHeaders(taskColumns);
@@ -1300,6 +1316,8 @@ function renderHomework() {
   for (const character of rows) {
     const row = tbody.insertRow();
     row.dataset.characterId = String(character.id);
+    row.style.setProperty('--hw-row-color',character.rowColor || 'transparent');
+    row.classList.toggle('hw-colored-row',!!character.rowColor);
     const nameCell = row.insertCell();
     nameCell.className = 'hw-name-cell';
     const handle = document.createElement('span');
@@ -1313,7 +1331,21 @@ function renderHomework() {
     const name = document.createElement('span');
     name.className = 'hw-character-name';
     name.textContent = character.name;
-    nameCell.append(handle, name);
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.className = 'hw-row-color-picker';
+    picker.value = character.rowColor || '#263752';
+    picker.title = `${character.name} 행 색상 선택`;
+    picker.setAttribute('aria-label',picker.title);
+    picker.addEventListener('change',()=>void saveHomeworkRowColor(character,picker.value,row,picker));
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'hw-row-color-reset';
+    clear.textContent = '×';
+    clear.title = `${character.name} 행 색상 초기화`;
+    clear.setAttribute('aria-label',clear.title);
+    clear.addEventListener('click',()=>void saveHomeworkRowColor(character,'',row,picker));
+    nameCell.append(handle,name,picker,clear);
     handle.addEventListener('dragstart', event => {
       if (homeworkOrderSaving) { event.preventDefault(); return; }
       draggingHomeworkCharacterId = Number(character.id);

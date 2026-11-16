@@ -356,9 +356,10 @@ async function homeworkApi(request, env, path, user, now) {
     await cleanOldWeeklyData(env, week, abyssPeriod);
     const rows = await env.DB.prepare(`
       SELECT c.id,c.character_name,c.server_id,c.class_name,c.item_level,c.naddol_k,
-             od.od1,od.od2,od.od1_updated_at,od.od1_membership,h.task_key
+             od.od1,od.od2,od.od1_updated_at,od.od1_membership,clr.color AS row_color,h.task_key
       FROM characters c
       LEFT JOIN homework_od_balances od ON od.character_id=c.id
+      LEFT JOIN homework_character_row_colors clr ON clr.character_id=c.id
       LEFT JOIN homework_progress h ON h.character_id=c.id AND h.completed=1
         AND ((h.task_key='abyss' AND h.week_start=?)
           OR (h.task_key<>'abyss' AND h.week_start=?))
@@ -374,7 +375,7 @@ async function homeworkApi(request, env, path, user, now) {
           className:row.class_name,itemLevel:row.item_level,naddolK:row.naddol_k,
           od1:estimatedOd1(row.od1,row.od1_updated_at,row.od1_membership ?? 0,now),
           od1Base:row.od1,od1UpdatedAt:row.od1_updated_at,od1Membership:row.od1_membership ?? 0,
-          od2:row.od2,completed:[]};
+          od2:row.od2,rowColor:row.row_color || '',completed:[]};
         byId.set(row.id,character);
         characters.push(character);
       }
@@ -393,6 +394,28 @@ async function homeworkApi(request, env, path, user, now) {
     }
     const custom = await getCustomHomeworkData(env,nickname,characters,week,now);
     return json({weekStart:week,tasks:HOMEWORK_TASKS,characters,order,...custom});
+  }
+
+  if (method === 'POST' && path === '/api/homework/row-color') {
+    const body = await readJson(request);
+    const characterId = body.characterId, color = body.color;
+    if (!Number.isSafeInteger(characterId) || characterId < 1 ||
+        typeof color !== 'string' || (color !== '' && !/^#[0-9a-fA-F]{6}$/.test(color))) {
+      return json({error:'캐릭터 또는 색상이 올바르지 않습니다.'},400);
+    }
+    const owned = await env.DB.prepare('SELECT id FROM characters WHERE id=? AND owner_name=?')
+      .bind(characterId,nickname).first();
+    if (!owned) return json({error:'해당 캐릭터를 수정할 수 없습니다.'},403);
+    if (color) {
+      await env.DB.prepare(`INSERT INTO homework_character_row_colors(character_id,color,updated_at)
+        VALUES(?,?,?) ON CONFLICT(character_id)
+        DO UPDATE SET color=excluded.color,updated_at=excluded.updated_at`)
+        .bind(characterId,color.toLowerCase(),now).run();
+    } else {
+      await env.DB.prepare('DELETE FROM homework_character_row_colors WHERE character_id=?')
+        .bind(characterId).run();
+    }
+    return json({success:true,color:color.toLowerCase()});
   }
 
   // AION2_HOMEWORK_MANUAL_RESET_V1: completed tasks only; other data is untouched.

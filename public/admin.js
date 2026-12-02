@@ -1,3 +1,5 @@
+import { setupNotMeterPilot } from './notmeter-admin.js';
+
 const $ = id => document.getElementById(id);
 let nextCursor = null, loading = false;
 const labels = {character:'캐릭터',homework:'숙제',od:'오드·멤버십',sanctuary:'성역 일정',party:'파티',content:'컨텐츠 일정표',inquiry:'문의사항',other:'기타'};
@@ -8,13 +10,19 @@ async function callApi(url, method='GET', data) {
   const response = await fetch(url,options);
   let result = {};
   try {result = await response.json();} catch { /* network/server may not be JSON */ }
-  if (!response.ok) throw new Error(result.error || `서버 오류 (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(result.error || `서버 오류 (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
-function authorized(value) {
+const setNotMeterPilotAvailable = setupNotMeterPilot(callApi);
+function authorized(value, notMeterPilot = false) {
   $('unlockPanel').hidden = value;
   $('historyPanel').hidden = !value;
   $('adminLogout').hidden = !value;
+  setNotMeterPilotAvailable(value && notMeterPilot);
 }
 function textCell(row,value) {
   const cell=document.createElement('td');cell.textContent=String(value ?? '');row.append(cell);return cell;
@@ -73,8 +81,8 @@ async function loadHistory(append=false) {
 $('adminLoginForm').addEventListener('submit',async event=>{
   event.preventDefault();$('unlockMessage').textContent='';$('adminLoginSubmit').disabled=true;
   try {
-    await callApi('/api/admin/login','POST',{password:$('adminPassword').value});
-    $('adminPassword').value='';authorized(true);await loadHistory();
+    const state = await callApi('/api/admin/login','POST',{password:$('adminPassword').value});
+    $('adminPassword').value='';authorized(true, state.notMeterPilot);await loadHistory();
   } catch(error) {$('unlockMessage').textContent=error.message;}
   finally {$('adminLoginSubmit').disabled=false;}
 });
@@ -88,6 +96,6 @@ $('moreHistory').addEventListener('click',()=>loadHistory(true));
 $('actorFilter').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();nextCursor=null;loadHistory();}});
 $('ipFilter').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();nextCursor=null;loadHistory();}});
 (async()=>{
-  try {const state=await callApi('/api/admin/status');authorized(state.authorized);if(state.authorized)await loadHistory();}
+  try {const state=await callApi('/api/admin/status');authorized(state.authorized, state.notMeterPilot);if(state.authorized)await loadHistory();}
   catch(error){$('unlockMessage').textContent=error.message;}
 })();

@@ -3,6 +3,7 @@ import { lookupOfficialCharacter, OfficialAionLookupError } from "./aion-api.js"
 import { handleAdminApi } from "./admin-api.js"; // AION2_ADMIN_AUDIT_V1
 import { withAudit } from "./audit-log.js";
 import { handleInquiriesApi } from "./inquiries-api.js"; // AION2_INQUIRIES_V1
+import { handleNotMeterSync, NOTMETER_SYNC_PATH } from "./notmeter-pilot-api.js";
 import { estimatedOd1, OD1_INPUT_MAX, OD2_INPUT_MAX } from "../public/od-recovery.js";
 const encoder = new TextEncoder();
 const SESSION_AGE = 7 * 24 * 60 * 60;
@@ -241,7 +242,7 @@ async function cleanOldWeeklyData(env, week = currentWeekStart(), abyssPeriod = 
 
 // 전 캐릭터 전투력 갱신: 06:00/18:00 KST에 시작하며, 5분마다 이어서 처리합니다.
 // Cloudflare Free 플랜의 50개 외부 subrequest 제한을 위해 한 번에 18명(공식 API 검색+상세 = 36요청)만 조회합니다.
-export const POWER_REFRESH_CRON = '*/5 9,21 * * *'; // UTC 09:00=18:00 KST, UTC 21:00=익일 06:00 KST
+const POWER_REFRESH_CRON = '*/5 9,21 * * *'; // UTC 09:00=18:00 KST, UTC 21:00=익일 06:00 KST
 const POWER_REFRESH_BATCH_SIZE = 18;
 const POWER_REFRESH_CONCURRENCY = 3;
 
@@ -1018,12 +1019,15 @@ export default {
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.DB) return json({ error: 'D1 DB 바인딩이 없습니다.' }, 500);
 
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) &&
+    if (path !== NOTMETER_SYNC_PATH && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) &&
         request.headers.get('Origin') !== new URL(request.url).origin) {
       return json({ error: '허용되지 않은 요청 출처입니다.' }, 403);
     }
 
     try {
+      if (path === NOTMETER_SYNC_PATH) {
+        return await handleNotMeterSync(request, env, json, readJson, currentWeekStart());
+      }
       return await withAudit(request, env, path, () => api(request, env, path), currentUser);
     } catch (error) {
       if (error instanceof LookupError) return json({ error: error.message }, error.status);

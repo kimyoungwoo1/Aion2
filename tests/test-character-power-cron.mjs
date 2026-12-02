@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import worker, {refreshAllCharactersOnSchedule, POWER_REFRESH_CRON} from '../src/index.js';
+import worker, {refreshAllCharactersOnSchedule} from '../src/index.js';
 
 const db = new DatabaseSync(':memory:');
 db.exec(`
@@ -13,8 +13,10 @@ CREATE TABLE characters (
 );
 CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,nickname TEXT,expires_at INTEGER);
 CREATE TABLE sanctuary_shared_availability (week_start TEXT);
+CREATE TABLE sanctuary_shared_schedule_notes (week_start TEXT);
 CREATE TABLE sanctuary_schedules (week_start TEXT);
 CREATE TABLE homework_progress (week_start TEXT,character_id INTEGER,task_key TEXT,completed INTEGER);
+CREATE TABLE homework_custom_count_progress (week_start TEXT);
 `);
 db.exec(readFileSync(new URL('../migrations/0016_character_power_auto_refresh.sql', import.meta.url), 'utf8'));
 for (let id=1; id<=23; id++) {
@@ -54,7 +56,7 @@ globalThis.fetch=async url=>{
 };
 try {
   const night=Date.parse('2026-10-29T09:00:00.000Z'); // Korea 18:00
-  assert.equal(POWER_REFRESH_CRON,'*/5 9,21 * * *');
+  await worker.scheduled({cron:'*/5 9,21 * * *',scheduledTime:Date.parse('2026-10-29T15:00:00.000Z')},env);
   assert.deepEqual(await refreshAllCharactersOnSchedule(env,Date.parse('2026-10-29T15:00:00.000Z')),{skipped:true});
   let stats=await refreshAllCharactersOnSchedule(env,night);
   assert.equal(stats.status,'running');

@@ -1,4 +1,6 @@
 /** Separate, server-authorized administrator login and audit reader. */
+import { handleNotMeterAdmin, hasNotMeterPilot } from './notmeter-pilot-api.js';
+
 const ADMIN_AGE = 60 * 60;
 const MAX_FAILURES = 5;
 const LOCK_SECONDS = 15 * 60;
@@ -73,10 +75,13 @@ export async function handleAdminApi(request, env, path, user, json, readJson) {
       env.DB.prepare(`INSERT INTO admin_sessions(token_hash,user_session_hash,nickname,created_at,expires_at)
         VALUES(?,?,?,?,?)`).bind(await hash(adminToken),await hash(mainToken),user.nickname,now,now+ADMIN_AGE)
     ]);
-    return json({success:true,expiresAt:now+ADMIN_AGE},200,{'Set-Cookie':adminCookie(request,adminToken,ADMIN_AGE)});
+    const pilot = hasNotMeterPilot(env, user.nickname) ? { notMeterPilot: true } : {};
+    return json({success:true,expiresAt:now+ADMIN_AGE,...pilot},200,{'Set-Cookie':adminCookie(request,adminToken,ADMIN_AGE)});
   }
   if (path === '/api/admin/status' && request.method === 'GET') {
-    return json({authorized:await adminAuthorized(request,env,user)});
+    const authorized = await adminAuthorized(request, env, user);
+    const pilot = authorized && hasNotMeterPilot(env, user.nickname) ? { notMeterPilot: true } : {};
+    return json({ authorized, ...pilot });
   }
   if (path === '/api/admin/logout' && request.method === 'POST') {
     const old = cookieValue(request,'aion2_admin');
@@ -86,6 +91,9 @@ export async function handleAdminApi(request, env, path, user, json, readJson) {
     return json({success:true},200,{'Set-Cookie':adminCookie(request,'',0)});
   }
   if (!(await adminAuthorized(request,env,user))) return json({error:'관리자 인증이 필요합니다.'},403);
+  if (path === '/api/admin/notmeter-pilot' || path === '/api/admin/notmeter-pilot/pair') {
+    return handleNotMeterAdmin(request, env, path, user, json, readJson);
+  }
   if (path === '/api/admin/history' && request.method === 'GET') {
     const url = new URL(request.url);
     const category = (url.searchParams.get('category') || '').trim();

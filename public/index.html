@@ -434,7 +434,15 @@
     .homework-table th:nth-child(7),.homework-table td:nth-child(7) { width:67px;min-width:67px; }
     .homework-table .hw-od-input { width:65px;max-width:65px;min-width:0;box-sizing:border-box; }
     @media(max-width:1050px) { .homework-table { min-width:max-content; } }
-</style>
+    #homeworkTestTab[hidden],#homeworkTestPanel[hidden],#hwTestKeyRow[hidden]{display:none!important}
+    .hw-test-settings fieldset{border:1px solid #465875;border-radius:8px;padding:12px;margin:12px 0}
+    .hw-test-check{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .hw-test-check input[type=checkbox]{width:auto;min-width:0;margin:0;accent-color:#e9be78}
+    .hw-test-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px}
+    #homeworkTestPanel .hw-test-observed{color:#8dd5ff;font-weight:800}
+    #homeworkTestPanel .hw-test-complete{color:#f0c77f;font-weight:750}
+    #homeworkTestPanel .hw-test-stale{color:#efb28f}
+  </style>
   <link rel="stylesheet" href="/content-schedule.css">
   <link rel="stylesheet" href="/inquiries.css">
 </head>
@@ -465,6 +473,7 @@
         <button class="main-tab" type="button" data-section="3">3성역 · 무스펠</button>
         <button class="main-tab" type="button" data-section="2">2성역 · 침식</button>
         <button class="main-tab" type="button" data-section="homework">숙제</button>
+        <button class="main-tab" type="button" data-section="homework-test" id="homeworkTestTab" hidden>숙제 TEST</button>
         <button class="main-tab" type="button" data-section="contents">컨텐츠 일정표</button>
         <button class="main-tab" type="button" data-section="inquiries">문의사항</button>
       </nav>
@@ -732,9 +741,38 @@
           </div>
         </div>
       </section>
+      <section id="homeworkTestPanel" hidden>
+        <div class="sectionhead"><div><h1>숙제 TEST</h1><p class="muted">내 캐릭터 · 운영 숙제 데이터 변경 없음</p></div><span class="tag">비공개 테스트</span></div>
+        <div class="card hw-test-settings">
+          <div class="sectionhead"><h2>낫미터기 동기화</h2><button class="secondary small" id="hwTestReload" type="button">새로고침</button></div>
+          <fieldset id="hwTestSettings" disabled>
+            <label class="hw-test-check"><input type="checkbox" id="hwTestEnabled"> 낫미터기 동기화 사용</label>
+            <div class="hw-test-actions">
+              <label class="hw-test-check"><input type="checkbox" name="hwTestField" value="1"> 오드1·오드2</label>
+              <label class="hw-test-check"><input type="checkbox" name="hwTestField" value="2"> 악몽</label>
+              <label class="hw-test-check"><input type="checkbox" name="hwTestField" value="4"> 아이템 레벨</label>
+              <label class="hw-test-check"><input type="checkbox" name="hwTestField" value="8"> 성역 입장권</label>
+            </div>
+          </fieldset>
+          <p id="hwTestConnection" class="muted"></p>
+          <div class="hw-test-actions"><button class="secondary small" type="button" id="hwTestPair" disabled>PC 연결 키 발급</button><button class="secondary small" type="button" id="hwTestRevoke" disabled>PC 연결 해제</button></div>
+          <label id="hwTestKeyRow" hidden>PC 연결 키<input id="hwTestKey" readonly autocomplete="off" spellcheck="false"></label>
+          <p class="message" id="hwTestMessage" role="status"></p>
+        </div>
+        <div class="grid">
+          <div class="stat">내 캐릭터<strong id="hwTestCharacterCount">0</strong></div>
+          <div class="stat">동기화된 캐릭터<strong id="hwTestSyncedCount">0</strong></div>
+          <div class="stat">수신된 항목<strong id="hwTestObservationCount">0</strong></div>
+        </div>
+        <div class="card">
+          <div class="sectionhead"><h2>이번 주 숙제 현황</h2><span id="hwTestWeek" class="muted"></span></div>
+          <p class="muted">낫미터에서 확인된 원본 수치만 표시합니다. 파란색 숫자는 수신값이며, 마우스를 올리면 관측 시각을 확인할 수 있습니다. 기존 값은 비교용 읽기 전용입니다. 성역 입장권은 ID로 표시하며 완료 상태를 자동 변경하지 않습니다.</p>
+          <div class="tablewrap"><table class="homework-table"><thead><tr id="hwTestHead"></tr></thead><tbody id="hwTestRows"></tbody></table></div>
+        </div>
+      </section>
     </section>
   </main>
-  <script type="module" src="/app.js?v=homework-row-colors-20261116-v1"></script>
+  <script type="module" src="/app.js?v=homework-test-20261203-v1"></script>
   <script type="module" src="/content-schedule-manage.js"></script>
   <script type="module" src="/inquiries.js"></script>
   <dialog id="hwAddTaskDialog" class="hw-custom-dialog">

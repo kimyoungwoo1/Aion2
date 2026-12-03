@@ -33,7 +33,7 @@ function configured(env) {
   return typeof env.ADMIN_PASSWORD === 'string' && env.ADMIN_PASSWORD.length > 0 &&
     env.ADMIN_PASSWORD !== env.ACCESS_CODE;
 }
-async function adminAuthorized(request, env, user) {
+export async function adminAuthorized(request, env, user) {
   if (!user) return false;
   const adminToken = cookieValue(request, 'aion2_admin');
   const mainToken = cookieValue(request, 'aion2_session');

@@ -1,4 +1,5 @@
 import { estimatedOd1, nextOdRecoveryAt, OD1_INPUT_MAX, OD2_INPUT_MAX } from "./od-recovery.js";
+import { setupHomeworkTest } from "./homework-test.js?v=1";
 const $ = id => document.getElementById(id);
 $('hwCountErrorClose')?.addEventListener('click', () => $('hwCountErrorDialog')?.close());
 function showHomeworkPopup(title, message) {
@@ -62,6 +63,10 @@ async function api(path, method = 'GET', body) {
   return result;
 }
 
+const homeworkTest = setupHomeworkTest(() => {
+  if (activeSection === 'homework-test') void switchSection('characters');
+});
+
 function showApp(nickname) {
   user = { nickname };
   resetHomeworkView();
@@ -69,10 +74,12 @@ function showApp(nickname) {
   $('appView').hidden = false;
   $('logout').hidden = false;
   $('currentNick').textContent = `${nickname} 님`;
+  homeworkTest.setUser(nickname);
 }
 
 function showLogin() {
   user = null;
+  homeworkTest.setUser(null);
   resetHomeworkView();
   $('loginView').hidden = false;
   $('appView').hidden = true;
@@ -523,8 +530,10 @@ async function loadSanctuary() {
   renderSanctuary();
 }
 async function switchSection(section) {
+  if (section === 'homework-test' && !homeworkTest.allowed()) return;
   activeSection = section;
-  document.body.classList.toggle('homework-mode', section === 'homework');
+  homeworkTest.setActive(section === 'homework-test');
+  document.body.classList.toggle('homework-mode', section === 'homework' || section === 'homework-test');
   document.body.classList.toggle('content-schedule-mode', section === 'contents');
   document.querySelectorAll('[data-section]').forEach(button => {
     button.classList.toggle('active', button.dataset.section === section);
@@ -533,6 +542,7 @@ async function switchSection(section) {
   $('characterPanel').hidden = section !== 'characters';
   $('sanctuaryPanel').hidden = !['4','3','2'].includes(section);
   $('homeworkPanel').hidden = section !== 'homework';
+  $('homeworkTestPanel').hidden = section !== 'homework-test';
   $('contentSchedulePanel').hidden = section !== 'contents';
   // AION2_INQUIRIES_V1
   $('inquiriesPanel').hidden = section !== 'inquiries';
@@ -541,7 +551,7 @@ async function switchSection(section) {
     catch(error) { $('hwMessage').textContent = error.message; }
     return;
   }
-  if (section === 'contents' || section === 'inquiries') return;
+  if (section === 'contents' || section === 'inquiries' || section === 'homework-test') return;
   if (section !== 'characters') {
     $('sanctuaryTitle').textContent = sanctuaryNames[section];
     $('scheduleMessage').textContent = '';

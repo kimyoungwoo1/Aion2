@@ -1,9 +1,8 @@
 import { getCustomHomeworkData, customHomeworkApi } from "./homework-custom-api.js";
 import { lookupOfficialCharacter, OfficialAionLookupError } from "./aion-api.js";
-import { handleAdminApi, adminAuthorized } from "./admin-api.js"; // AION2_ADMIN_AUDIT_V1
+import { handleAdminApi } from "./admin-api.js"; // AION2_ADMIN_AUDIT_V1
 import { withAudit } from "./audit-log.js";
 import { handleInquiriesApi } from "./inquiries-api.js"; // AION2_INQUIRIES_V1
-import { handleNotMeterSync, NOTMETER_SYNC_PATH, hasNotMeterPilot } from "./notmeter-pilot-api.js";
 import { estimatedOd1, OD1_INPUT_MAX, OD2_INPUT_MAX } from "../public/od-recovery.js";
 const encoder = new TextEncoder();
 const SESSION_AGE = 7 * 24 * 60 * 60;
@@ -339,9 +338,7 @@ function odResponse(row, now) {
 
 // 현재 로그인 세션의 닉네임만 사용한다. 클라이언트가 보내는 닉네임은 신뢰하지 않는다.
 // 주의: 공용 접속 코드 로그인은 닉네임 자체의 소유권을 증명하지 못한다.
-async function homeworkApi(request, env, path, user, now, readOnly = false) {
-  // A test request must never reach any production homework mutation.
-  if (readOnly && (request.method !== 'GET' || path !== '/api/homework')) return json({error:'읽기 전용 테스트입니다.'},405);
+async function homeworkApi(request, env, path, user, now) {
   // AION2_HOMEWORK_CUSTOM_COLUMNS_V1: separate owner-scoped persistent tasks.
   if (path === '/api/homework/custom-task' ||
       path === '/api/homework/custom-progress' ||
@@ -356,7 +353,7 @@ async function homeworkApi(request, env, path, user, now, readOnly = false) {
   if (method === 'GET' && path === '/api/homework') {
     const week = currentWeekStart();
     const abyssPeriod = abyssResetPeriod();
-    if (!readOnly) await cleanOldWeeklyData(env, week, abyssPeriod);
+    await cleanOldWeeklyData(env, week, abyssPeriod);
     const rows = await env.DB.prepare(`
       SELECT c.id,c.character_name,c.server_id,c.class_name,c.item_level,c.naddol_k,
              od.od1,od.od2,od.od1_updated_at,od.od1_membership,clr.color AS row_color,h.task_key
@@ -395,7 +392,7 @@ async function homeworkApi(request, env, path, user, now, readOnly = false) {
         if (Array.isArray(parsed)) order = parsed.filter(Number.isSafeInteger);
       } catch { /* 예전 잘못된 순서 데이터가 있으면 자동 정렬로 대체 */ }
     }
-    const custom = await getCustomHomeworkData(env,nickname,characters,week,now,readOnly);
+    const custom = await getCustomHomeworkData(env,nickname,characters,week,now);
     return json({weekStart:week,tasks:HOMEWORK_TASKS,characters,order,...custom});
   }
 
@@ -677,14 +674,6 @@ async function api(request, env, path) {
   }
 
   // AION2_ADMIN_AUDIT_V1: gated by a separate admin secret and session cookie.
-  if (path === '/api/admin/homework-test') {
-    if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD === env.ACCESS_CODE ||
-        !hasNotMeterPilot(env,user.nickname) || !(await adminAuthorized(request,env,user))) {
-      return json({error:'존재하지 않는 메뉴입니다.'},404);
-    }
-    if (method !== 'GET') return json({error:'읽기 전용 테스트입니다.'},405);
-    return homeworkApi(request,env,'/api/homework',user,now,true);
-  }
   if (path.startsWith('/api/admin/')) {
     return handleAdminApi(request, env, path, user, json, readJson);
   }
@@ -1029,15 +1018,12 @@ export default {
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (!env.DB) return json({ error: 'D1 DB 바인딩이 없습니다.' }, 500);
 
-    if (path !== NOTMETER_SYNC_PATH && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) &&
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method) &&
         request.headers.get('Origin') !== new URL(request.url).origin) {
       return json({ error: '허용되지 않은 요청 출처입니다.' }, 403);
     }
 
     try {
-      if (path === NOTMETER_SYNC_PATH) {
-        return await handleNotMeterSync(request, env, json, readJson, currentWeekStart());
-      }
       return await withAudit(request, env, path, () => api(request, env, path), currentUser);
     } catch (error) {
       if (error instanceof LookupError) return json({ error: error.message }, error.status);

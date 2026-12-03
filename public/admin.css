@@ -8,14 +8,3 @@ main{max-width:1230px;margin:auto;padding:27px 20px 70px}.heading{display:flex;a
 
 /* AION2_ADMIN_AUDIT_IP_V1 */
 .ip-cell{white-space:nowrap;font-variant-numeric:tabular-nums;color:#cbd9ea}
-
-.notmeter-pilot{margin-top:16px}
-.notmeter-pilot summary{color:var(--gold);font-weight:700;cursor:pointer}
-.notmeter-pilot fieldset{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:8px}
-.notmeter-pilot input[type=checkbox]{width:auto;margin-right:4px;accent-color:var(--gold)}
-.notmeter-actions{display:flex;flex-wrap:wrap;gap:8px 14px}
-.notmeter-pilot fieldset .notmeter-actions{margin:8px 0 12px}
-.notmeter-pilot input[readonly]{font-family:monospace;margin-top:4px}
-.notmeter-pilot label:has(input[readonly]){display:block;margin-top:12px}
-.notmeter-pilot table{min-width:580px}
-.notmeter-pilot td:nth-child(5){min-width:0}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>변경 이력 · 아이온2 관리</title>
-  <link rel="stylesheet" href="/admin.css?v=notmeter-pilot1">
+  <link rel="stylesheet" href="/admin.css?v=20261104ip1">
 </head>
 <body>
   <header class="topbar">
@@ -56,41 +56,8 @@
       </div>
       <div class="pager"><span class="hint">새로운 기록부터 표시합니다.</span><button id="moreHistory" class="button muted-btn" type="button" hidden>이전 기록 더 보기</button></div>
     </section>
-    <details class="card notmeter-pilot" id="notMeterPilot" hidden>
-      <summary>낫미터기 동기화 테스트</summary>
-      <form id="notMeterSettings">
-        <fieldset id="notMeterControls" disabled>
-          <legend>동기화 설정</legend>
-          <label><input id="notMeterEnabled" type="checkbox"> 낫미터기 동기화 사용</label>
-          <div class="notmeter-actions">
-            <label><input type="checkbox" name="field" value="1"> 오드1·오드2</label>
-            <label><input type="checkbox" name="field" value="2"> 악몽</label>
-            <label><input type="checkbox" name="field" value="4"> 아이템 레벨</label>
-            <label><input type="checkbox" name="field" value="8"> 성역 입장권</label>
-          </div>
-          <button class="button primary" type="submit">설정 저장</button>
-        </fieldset>
-      </form>
-      <p id="notMeterConnection"></p>
-      <div class="notmeter-actions">
-        <button class="button muted-btn" id="notMeterPair" type="button" disabled>PC 연결 키 발급</button>
-        <button class="button muted-btn" id="notMeterRevoke" type="button" disabled>PC 연결 해제</button>
-        <button class="button muted-btn" id="notMeterRefresh" type="button">미리보기 새로고침</button>
-      </div>
-      <label id="notMeterKeyRow" hidden>PC 연결 키
-        <input id="notMeterKey" type="text" readonly spellcheck="false" autocomplete="off">
-      </label>
-      <p class="message" id="notMeterMessage" role="status"></p>
-      <p class="hint">본인 캐릭터의 동기화 테스트 값입니다. 성역 티켓 번호와 주차는 낫미터기 파일에 저장된 값입니다.</p>
-      <div class="tablewrap">
-        <table aria-label="낫미터기 관측값 미리보기">
-          <thead><tr><th>캐릭터</th><th>서버 ID</th><th>항목</th><th>테스트 값</th><th>관측 시각 (KST)</th></tr></thead>
-          <tbody id="notMeterRows"></tbody>
-        </table>
-      </div>
-    </details>
     <p class="footer-note">관리 목적으로 변경 요청 시 접속 IP 주소가 기록되며, 관리자에게만 표시됩니다. IP는 공용망·VPN 등에서 여러 사용자가 공유할 수 있으므로 개인 식별을 보장하지 않습니다. 기존 기록의 IP는 소급 수집할 수 없습니다.<br>이력에는 로그인할 때 사용한 닉네임이 표시됩니다. 공용 접속 코드와 자유 닉네임 방식에서는 실제 사람의 신원까지 보장하지 않습니다. 이 기능을 적용한 시점 이후의 변경만 기록됩니다.</p>
   </main>
-  <script src="/admin.js?v=notmeter-pilot1" type="module"></script>
+  <script src="/admin.js?v=20261104ip1" type="module"></script>
 </body>
 </html>

@@ -66,7 +66,7 @@ async function refreshRefillProgress(env, task, characterIds, now) {
   if(updates.length) await env.DB.batch(updates);
   return rows.results;
 }
-export async function getCustomHomeworkData(env, nickname, characters, weekStart, now = Date.now(), readOnly = false) {
+export async function getCustomHomeworkData(env, nickname, characters, weekStart, now = Date.now()) {
   const customTasks = await getTasks(env,nickname);
   const ids = characters.map(c => Number(c.id));
   const progress = new Map(ids.map(id => [id, []]));
@@ -93,21 +93,8 @@ export async function getCustomHomeworkData(env, nickname, characters, weekStart
     if (owned) owned[`custom:${row.task_id}`] = Number(row.count || 0);
   }
   for (const task of customTasks.filter(t=>REFILL_TASKS.has(t.label))) {
-    if (readOnly) {
-      // Display a projection without inserting or updating live refill rows.
-      const {results} = await env.DB.prepare(`SELECT p.character_id,p.count,p.last_refill_slot
-        FROM homework_refill_count_progress p JOIN characters c ON c.id=p.character_id
-        WHERE p.task_id=? AND c.owner_name=?`).bind(task.id,nickname).all();
-      const stored = new Map(results.map(r=>[Number(r.character_id),r]));
-      const slot = refillSlot(Date.now());
-      for (const id of ids) {
-        const row = stored.get(id);
-        counts.get(id)[task.key] = row ? Math.min(task.maxCount,Number(row.count)+Math.max(0,slot-Number(row.last_refill_slot))) : task.maxCount;
-      }
-    } else {
-      const rows=await refreshRefillProgress(env,{id:task.id,max_count:task.maxCount},ids,now);
-      for(const row of rows){const owned=counts.get(Number(row.character_id));if(owned)owned[task.key]=Number(row.count);}
-    }
+    const rows=await refreshRefillProgress(env,{id:task.id,max_count:task.maxCount},ids,now);
+    for(const row of rows){const owned=counts.get(Number(row.character_id));if(owned)owned[task.key]=Number(row.count);}
   }
   for (const c of characters) {
     c.customCompleted = progress.get(Number(c.id)) || [];
